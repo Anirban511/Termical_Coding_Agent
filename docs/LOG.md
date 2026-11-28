@@ -29,7 +29,16 @@ One block per finished task. Keep each line short.
 - Broke: ran the demo from inside scripts/, so the path became scripts/scripts/...; run commands from the project root.
 - Learned: a decorator with arguments is tool(...)(fn); the registry does two jobs: shows the model the menu and maps a tool name back to real code.
 
+- Date: 2026-11-28
+- Task: T3 The 7 tools
+- Built: forge/tools.py — Context, safe_path, ToolError and read_file/write_file/edit_file/list_dir/grep/run_tests/finish registered with @tool; `forge tools` prints the menu; 18 tool tests.
+- Broke: nothing major; chose ToolError (model's mistake) vs other exceptions (our bug) so T4 can report them differently.
+- Learned: one safe_path choke point guards every tool; exact-once edits and a pytest timeout are limits the model cannot talk its way around.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
 - T2: What makes a good tool description? (what it does, when to use, when NOT to vs similar tools, limits/output format)
+- T3: Why exact-text edit_file? (rewrite wastes tokens + model silently changes other lines; exactly-one match = never an ambiguous spot)
+- T3: How is /etc/passwd blocked? (safe_path: workspace / p -> resolve() removes .. and links -> is_relative_to(workspace) else ToolError; every tool uses it)
+- T3: Why is finish a tool? (silence is ambiguous; finish = explicit, logged stop with a summary; max_steps/budget handle token cost)

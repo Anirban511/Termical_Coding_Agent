@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Optional
 import typer
 from rich.console import Console
+from rich.table import Table
 
 app = typer.Typer(
     name="forge",
@@ -51,8 +52,16 @@ def run(
 @app.command()
 def tools() -> None:
     """List all registered agent tools."""
-    console.print("[bold cyan]Registered Tools:[/bold cyan]")
-    console.print("No tools registered yet (will be populated in T2 and T3).")
+    import forge.tools  # noqa: F401  (importing runs the @tool decorators, filling REGISTRY)
+    from forge.registry import REGISTRY
+
+    table = Table(title="Registered tools")
+    table.add_column("Tool", style="bold cyan")
+    table.add_column("Arguments")
+    table.add_column("Description")
+    for spec in REGISTRY.values():
+        table.add_row(spec.name, ", ".join(spec.args_model.model_fields), spec.description)
+    console.print(table)
 
 
 @app.command()

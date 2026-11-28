@@ -95,7 +95,7 @@ Interview questions:
 - What makes a good tool description?
 - Why is the registry a single source of truth for both the agent and the MCP server?
 
-### [ ] T3 The 7 tools — 1 h
+### [x] T3 The 7 tools — 1 h
 Needs: T2
 Tools (each with its own Pydantic args model):
 | Tool | Args | Notes |

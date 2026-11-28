@@ -12,3 +12,10 @@ def test_cli_help() -> None:
     assert "tools" in result.output
     assert "serve" in result.output
     assert "eval" in result.output
+
+
+def test_cli_tools_lists_the_registered_tools() -> None:
+    result = runner.invoke(app, ["tools"])
+    assert result.exit_code == 0
+    for name in ("read_file", "edit_file", "run_tests", "finish"):
+        assert name in result.output
