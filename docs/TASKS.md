@@ -72,7 +72,7 @@ Interview questions:
 - Why one small wrapper instead of calling the SDK everywhere?
 - How would you switch to a different provider?
 
-### [ ] T2 Tool registry (19) — 1 h 15 min
+### [x] T2 Tool registry (19) — 1 h 15 min
 Needs: T0
 Contract:
 ```python

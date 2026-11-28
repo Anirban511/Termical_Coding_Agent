@@ -23,6 +23,13 @@ One block per finished task. Keep each line short.
 - Broke: .venv inside OneDrive became cloud placeholders and uv could not reinstall; moved venv outside OneDrive via a junction. say_hi.py crashed printing an emoji on the cp1252 console; fixed with UTF-8 stdout.
 - Learned: OpenAI-compatible APIs let one wrapper serve Groq/OpenAI/Ollama by changing .env only; a fake client makes the wrapper testable with no network.
 
+- Date: 2026-11-28
+- Task: T2 Tool registry (speed mode)
+- Built: forge/registry.py — ToolSpec, REGISTRY dict, @tool decorator (rejects duplicate names), openai_schemas(allow) building the tools= menu from Pydantic; 6 tests + scripts/registry_demo.py.
+- Broke: ran the demo from inside scripts/, so the path became scripts/scripts/...; run commands from the project root.
+- Learned: a decorator with arguments is tool(...)(fn); the registry does two jobs: shows the model the menu and maps a tool name back to real code.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
--
+- T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
+- T2: What makes a good tool description? (what it does, when to use, when NOT to vs similar tools, limits/output format)
