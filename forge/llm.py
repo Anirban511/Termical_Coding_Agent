@@ -49,7 +49,36 @@ def load_settings() -> Settings:
     Raises RuntimeError naming the missing variable(s) if any is unset or empty.
     Must never include the API key's value in the error text.
     """
-    ...
+    load_dotenv()  # fills only variables that are not already set in the environment
+    names = ("FORGE_BASE_URL", "FORGE_API_KEY", "FORGE_MODEL")
+    values = {name: os.environ.get(name, "").strip() for name in names}
+    missing = [name for name in names if not values[name]]
+    if missing:
+        # Only the variable NAMES go into the message, never their values.
+        raise RuntimeError(
+            f"Missing setting(s): {', '.join(missing)}. Copy .env.example to .env and fill them in."
+        )
+    return Settings(
+        base_url=values["FORGE_BASE_URL"],
+        api_key=values["FORGE_API_KEY"],
+        model=values["FORGE_MODEL"],
+    )
+
+
+def _to_reply(response: Any) -> LLMReply:
+    """Convert the SDK response object into our provider-independent LLMReply."""
+    message = response.choices[0].message
+    tool_calls = [
+        ToolCall(id=call.id, name=call.function.name, arguments=call.function.arguments)
+        for call in (message.tool_calls or [])
+    ]
+    usage = response.usage
+    return LLMReply(
+        text=message.content,
+        tool_calls=tool_calls,
+        tokens_in=usage.prompt_tokens if usage else 0,
+        tokens_out=usage.completion_tokens if usage else 0,
+    )
 
 
 def chat(
@@ -70,4 +99,20 @@ def chat(
       second attempt also fails, let the error propagate.
     - If the response has no `usage`, report 0 tokens instead of crashing.
     """
-    ...
+    if client is None or model is None:
+        settings = load_settings()
+        if client is None:
+            client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key)
+        if model is None:
+            model = settings.model
+
+    request: dict[str, Any] = {"model": model, "messages": messages}
+    if tools:
+        request["tools"] = tools
+
+    try:
+        response = client.chat.completions.create(**request)
+    except openai.APIConnectionError:
+        # One retry for a flaky network; a second failure propagates to the caller.
+        response = client.chat.completions.create(**request)
+    return _to_reply(response)

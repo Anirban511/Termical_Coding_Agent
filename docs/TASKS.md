@@ -44,7 +44,7 @@ Steps:
 6. Create `docs/LOG.md`. First commit.
 Done when: `uv run forge --help` lists the 4 commands and `uv run pytest -q` runs (0 tests is fine).
 
-### [ ] T1 LLM client — 45 min
+### [x] T1 LLM client — 45 min
 Needs: T0
 Contract:
 ```python
