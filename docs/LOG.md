@@ -65,3 +65,5 @@ Interview questions I answered weakly (add them here during the quiz step):
 - T5: Why JSONL? (append one complete line per event: cheap, crash-safe, streamable/greppable/pandas; a big JSON array is invalid after a crash and needs full rewrites; trace is NOT sent to the model)
 - T5: What do you check first when a run fails? (how it ended -> first ok:false and its output -> repeated identical calls = loop -> steps/tokens in summary)
 - T5: Link to OpenTelemetry? (same model: run = trace, each llm/tool call = span with start, duration, attributes; OTel adds nesting, IDs, GenAI conventions, exporters; swap only Tracer.log)
+- T6: Why the same tool_call_id? (several calls per reply: id pairs result with call; API requires exactly one tool message per call id or rejects the next request)
+- T6: Why test the loop with a fake model? (repeatable, free, fast, no key -> runs in CI; scripts rare cases: never stops, bad calls, network failure; tests the loop, evals measure the model)
