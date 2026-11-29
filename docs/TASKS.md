@@ -118,7 +118,7 @@ Interview questions:
 - How do you stop the agent from reading `/etc/passwd`?
 - Why is `finish` a tool instead of just waiting for the model to stop talking?
 
-### [ ] T4 Dispatcher (21) — 1 h
+### [x] T4 Dispatcher (21) — 1 h
 Needs: T2, T3
 Contract:
 ```python

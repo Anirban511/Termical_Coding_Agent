@@ -35,6 +35,12 @@ One block per finished task. Keep each line short.
 - Broke: nothing major; chose ToolError (model's mistake) vs other exceptions (our bug) so T4 can report them differently.
 - Learned: one safe_path choke point guards every tool; exact-once edits and a pytest timeout are limits the model cannot talk its way around.
 
+- Date: 2026-11-29
+- Task: T4 Dispatcher (speed mode)
+- Built: forge/dispatch.py — ToolResult and dispatch(): known/allowed -> valid JSON -> Pydantic validation -> run; ToolError and crashes become ok=False text; latency always measured; 9 tests.
+- Broke: nothing; noted limit: timeouts only cover subprocess tools, a pure-Python tool that loops forever cannot be stopped.
+- Learned: dispatch returns a ToolResult once, at the end, on every path; the loop (not the dispatcher) sends it to the model.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
@@ -42,3 +48,5 @@ Interview questions I answered weakly (add them here during the quiz step):
 - T3: Why exact-text edit_file? (rewrite wastes tokens + model silently changes other lines; exactly-one match = never an ambiguous spot)
 - T3: How is /etc/passwd blocked? (safe_path: workspace / p -> resolve() removes .. and links -> is_relative_to(workspace) else ToolError; every tool uses it)
 - T3: Why is finish a tool? (silence is ambiguous; finish = explicit, logged stop with a summary; max_steps/budget handle token cost)
+- T4: What if a tool hangs? (subprocess.run timeout kills it -> ToolError -> ok=False text with hint; latency_ms only measures, never stops; pure-Python tools are not covered)
+- T4: Model error vs our bug? (model: bad name/JSON/types/path -> fix-it hint; bug: unexpected exception -> reported with its type, run survives; wrong results w/o exception are caught by tests/gates)
