@@ -41,6 +41,12 @@ One block per finished task. Keep each line short.
 - Broke: nothing; noted limit: timeouts only cover subprocess tools, a pure-Python tool that loops forever cannot be stopped.
 - Learned: dispatch returns a ToolResult once, at the end, on every path; the loop (not the dispatcher) sends it to the model.
 
+- Date: 2026-11-30
+- Task: T5 Trace logger
+- Built: forge/trace.py — Tracer.log() appends one UTC-stamped JSON line per event to trace.jsonl; summary() totals steps, tool calls, errors, tokens, total_ms; 6 tests.
+- Broke: a test passed event= as a field; Python itself refuses that (it is log()'s own parameter), so only "ts" needs a reserved-name check.
+- Learned: append-only JSONL survives crashes; the trace is for humans and evals, never sent to the model.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
@@ -50,3 +56,6 @@ Interview questions I answered weakly (add them here during the quiz step):
 - T3: Why is finish a tool? (silence is ambiguous; finish = explicit, logged stop with a summary; max_steps/budget handle token cost)
 - T4: What if a tool hangs? (subprocess.run timeout kills it -> ToolError -> ok=False text with hint; latency_ms only measures, never stops; pure-Python tools are not covered)
 - T4: Model error vs our bug? (model: bad name/JSON/types/path -> fix-it hint; bug: unexpected exception -> reported with its type, run survives; wrong results w/o exception are caught by tests/gates)
+- T5: Why JSONL? (append one complete line per event: cheap, crash-safe, streamable/greppable/pandas; a big JSON array is invalid after a crash and needs full rewrites; trace is NOT sent to the model)
+- T5: What do you check first when a run fails? (how it ended -> first ok:false and its output -> repeated identical calls = loop -> steps/tokens in summary)
+- T5: Link to OpenTelemetry? (same model: run = trace, each llm/tool call = span with start, duration, attributes; OTel adds nesting, IDs, GenAI conventions, exporters; swap only Tracer.log)

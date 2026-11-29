@@ -140,7 +140,7 @@ Interview questions:
 - What if a tool hangs forever?
 - What is the difference between an error the model caused and a bug in our code?
 
-### [ ] T5 Trace logger — 30 min
+### [x] T5 Trace logger — 30 min
 Needs: T0
 Contract: `class Tracer` with `__init__(run_dir: Path)`, `log(event: str, **fields)` that appends one JSON line
 to `run_dir/trace.jsonl` with a timestamp, and `summary() -> dict` (steps, tool calls, errors, tokens in/out, total ms).
