@@ -29,6 +29,8 @@ def run(
         "--workspace",
         "-w",
         help="Workspace directory the agent is restricted to",
+        exists=True,
+        file_okay=False,
     ),
     gates: bool = typer.Option(
         True,
@@ -41,12 +43,52 @@ def run(
         "-m",
         help="Execution mode: react (step-by-step) or plan (plan-and-execute)",
     ),
+    max_steps: int = typer.Option(25, "--max-steps", min=1, help="Stop after this many model calls"),
 ) -> None:
     """Run the coding agent on a task."""
-    console.print(f"[bold green]Starting Forge run:[/bold green] {task}")
+    from forge.loop import RunConfig, new_run_dir, run as run_agent
+    from forge.trace import Tracer
+
+    if mode != "react":
+        console.print("[red]Only --mode react is available until T9 (planner).[/red]")
+        raise typer.Exit(code=2)
+
+    cfg = RunConfig(workspace=workspace, max_steps=max_steps, gates=gates)
+    tracer = Tracer(new_run_dir(cfg.runs_dir))
+    console.print(f"[bold green]Forge run:[/bold green] {task}")
+    console.print(f"[dim]workspace={workspace.resolve()}  max_steps={max_steps}  gates={gates}[/dim]")
+
+    result = run_agent(task, cfg, tracer=tracer, on_event=_print_event)
+
+    colour = "green" if result.status == "finished" else "red"
+    s = tracer.summary()
+    console.rule(f"[bold {colour}]{result.status}[/bold {colour}]")
+    console.print(result.summary, markup=False)
     console.print(
-        f"Workspace: {workspace.resolve()} | Mode: {mode} | Verification Gates: {gates}"
+        f"[dim]steps={s['steps']}  tool_calls={s['tool_calls']}  errors={s['errors']}  "
+        f"tokens={s['tokens_in']}/{s['tokens_out']}  time={s['total_ms'] / 1000:.1f}s  "
+        f"trace={tracer.path}[/dim]"
     )
+    if result.status != "finished":
+        raise typer.Exit(code=1)
+
+
+def _print_event(event: str, **f: object) -> None:
+    """Show one trace event in the terminal. Keeps all printing out of loop.py."""
+    if event == "llm_call":
+        console.rule(f"[bold]step {f['step']}[/bold]  [dim]{f['tokens_in']} in / {f['tokens_out']} out[/dim]")
+        if f.get("text"):
+            console.print(str(f["text"]).strip(), style="italic", markup=False)
+    elif event == "tool_call":
+        mark = "[green]ok[/green]" if f["ok"] else "[red]error[/red]"
+        console.print(f"[cyan]> {f['name']}[/cyan] {mark}  [dim]{f['latency_ms']}ms[/dim]")
+        console.print(f"  args: {f['arguments']}", style="dim", markup=False, highlight=False)
+        lines = str(f["output"]).splitlines()
+        preview = "\n".join("  " + line for line in lines[:6])
+        more = f"\n  ... ({len(lines) - 6} more lines)" if len(lines) > 6 else ""
+        console.print(preview + more, style="dim", markup=False, highlight=False)
+    elif event == "error":
+        console.print(str(f["message"]), style="red", markup=False)
 
 
 @app.command()

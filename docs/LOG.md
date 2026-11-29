@@ -47,6 +47,12 @@ One block per finished task. Keep each line short.
 - Broke: a test passed event= as a field; Python itself refuses that (it is log()'s own parameter), so only "ts" needs a reserved-name check.
 - Learned: append-only JSONL survives crashes; the trace is for humans and evals, never sent to the model.
 
+- Date: 2026-11-30
+- Task: T6 Harness loop (speed mode)
+- Built: forge/loop.py — RunConfig/RunResult, run(): chat -> append assistant msg -> dispatch each call -> tool msg with same tool_call_id; stops on finish, no tool calls, LLM error, max_steps; `forge run` prints each step; 10 fake-model tests.
+- Broke: first live run printed rich tags literally (markup=False); model sent line_start/line_end (unknown fields are ignored by Pydantic) and ended by plain text instead of finish.
+- Learned: live Groq gpt-oss-120b fixed the toy off-by-one in 6 steps, 5 tool calls, 6237/233 tokens, 5.4s.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)

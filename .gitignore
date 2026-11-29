@@ -41,3 +41,6 @@ htmlcov/
 trace.jsonl
 audit.jsonl
 results/
+
+# Forge run traces
+runs/

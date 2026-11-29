@@ -150,7 +150,7 @@ Interview questions:
 - What would you look at first when a run fails?
 - How is this related to OpenTelemetry-style tracing?
 
-### [ ] T6 Harness loop (18) — 2 h 30 min
+### [x] T6 Harness loop (18) — 2 h 30 min
 Needs: T1, T4, T5
 Contract:
 ```python
