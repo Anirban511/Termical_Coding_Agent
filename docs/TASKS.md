@@ -241,7 +241,7 @@ Interview questions:
 - What happens if the plan JSON is broken?
 - Why limit re-planning to once?
 
-### [ ] T10 JSON-RPC core (20) — 1 h
+### [x] T10 JSON-RPC core (20) — 1 h
 Needs: T4
 Contract:
 ```python

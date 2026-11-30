@@ -73,6 +73,12 @@ One block per finished task. Keep each line short.
 - Broke: 1st live plan was tool names ("list_dir", "write_file ... if needed") -> prompt asks for goals; steps ignored their scope (step 2 fixed the bug) and later steps re-checked done work until max_steps -> TASK DONE marker (also matched in **bold**); flaky T4 timeout test (993 ms < 1000 on Windows) -> allow >= 900.
 - Learned: toy bug, plan mode: 22 calls/23k tokens (tool-name plan) -> max_steps (goal plan) -> 14 calls/16k tokens with TASK DONE; ReAct did it in 6 calls/6.5k. Each step is a fresh conversation, so it re-reads files: plan mode costs more on tiny tasks. Groq free tier slowed calls to 7-15 s late in long runs.
 
+- Date: 2026-12-01
+- Task: T10 JSON-RPC core (speed mode)
+- Built: forge/jsonrpc.py: handle_line(line, methods) -> one reply line or None; codes -32700 parse, -32600 invalid request (non-object, jsonrpc!="2.0", bad method/id/params types, bool id), -32601 unknown method, -32602 InvalidParams/ValidationError/array params, -32603 any other exception or unserializable result; notifications never get a reply, even on error; 17 tests.
+- Broke: nothing; chose ensure_ascii=True because U+2028 (line separator) left raw would split the line for some readers.
+- Learned: no I/O in handle_line = protocol logic testable with plain strings; T11 only adds the stdin/stdout loop.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
