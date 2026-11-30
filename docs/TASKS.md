@@ -210,7 +210,7 @@ Interview questions:
 - Why keep the end of long output, not just the start?
 - What is "context engineering" and how does the budget relate to it?
 
-### [ ] T8 First end-to-end demo — 45 min
+### [x] T8 First end-to-end demo — 45 min
 Needs: T7
 Make `examples/toy_bug/` with `calc.py` (an off-by-one bug) and `test_calc.py` (one failing test).
 Run `uv run forge run "Make the tests pass" --workspace examples/toy_bug` with gates on and off.

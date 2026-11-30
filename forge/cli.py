@@ -7,6 +7,7 @@ Exposes the 4 core subcommands:
 - eval: Evaluates agent performance across benchmark tasks.
 """
 
+import sys
 from pathlib import Path
 from typing import Optional
 import typer
@@ -49,6 +50,7 @@ def run(
     from forge.loop import RunConfig, new_run_dir, run as run_agent
     from forge.trace import Tracer
 
+    _utf8_output()
     if mode != "react":
         console.print("[red]Only --mode react is available until T9 (planner).[/red]")
         raise typer.Exit(code=2)
@@ -71,6 +73,14 @@ def run(
     )
     if result.status != "finished":
         raise typer.Exit(code=1)
+
+
+def _utf8_output() -> None:
+    """Model text can contain characters (e.g. U+2011, a non-breaking hyphen) that the old
+    Windows console code page cannot encode; printing one would crash the whole run.
+    Switch stdout to UTF-8 and replace anything still unprintable instead of crashing."""
+    if hasattr(sys.stdout, "reconfigure"):  # real consoles yes; test capture streams may not
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def _print_event(event: str, **f: object) -> None:

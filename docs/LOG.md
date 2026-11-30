@@ -59,6 +59,14 @@ One block per finished task. Keep each line short.
 - Broke: gpt-oss-120b sometimes calls an invented tool (repo_browser.search) and Groq rejects the reply with HTTP 400 before Forge sees it, ending the run; loop now treats that as a model mistake: one step used, valid tool names sent back.
 - Learned: same 2-bug toy: gates off 11 steps / 14.9k tokens with 5 manual run_tests calls; gates on 7-8 steps / 8-9.7k tokens, the gate told the model which test still failed.
 
+- Date: 2026-11-30
+- Task: T8 First end-to-end demo (speed mode)
+- Built: examples/toy_bug (calc.add off-by-one + test_calc.py); pyproject: testpaths=["tests"] so our suite skips the demo, packages=["forge"] so runs/ is not seen as a package.
+- Broke: model text contained U+2011 (non-breaking hyphen); the cp1252 Windows console crashed forge run -> CLI now switches stdout to UTF-8 with errors="replace".
+- Saw 1: gates on and off both fixed it in 6 steps / ~6.5k tokens: with one bug the first edit is right, so the gate has nothing new to say (T7's 2-bug toy is where it saved steps).
+- Saw 2: the trace shows edit_file -> "GATE: 1 passed, 0 failed", yet the model still called run_tests at step 5: it ignores the gate line; the system prompt should say GATE lines are already test results.
+- Saw 3: both runs ended reason=no_tool_calls (plain text), never the finish tool, same as T6: the summary still arrives, but finish is not being used.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
