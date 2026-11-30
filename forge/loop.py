@@ -14,8 +14,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from forge.dispatch import ToolResult, dispatch
-from forge.llm import LLMReply, ToolCall, chat
+import openai
+
+from forge.dispatch import dispatch
+from forge.gates import after_tool
+from forge.llm import LLMReply, chat
 from forge.registry import openai_schemas
 from forge.tools import Context
 from forge.trace import Tracer
@@ -92,6 +95,20 @@ def run(
         try:
             reply = chat_fn(messages, tools)
         except Exception as err:
+            if _is_rejected_tool_call(err):
+                # The provider refused the reply because the model named a tool that is not on
+                # the menu (gpt-oss sometimes invents e.g. 'repo_browser.search'). That is the
+                # model's mistake, so tell it the valid names and use up one step, not the run.
+                emit("error", step=step, message=f"Provider rejected a tool call: {err}", recovered=True)
+                valid = ", ".join(t["function"]["name"] for t in tools)
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": f"Your last reply called a tool that does not exist. "
+                        f"Only these tools exist: {valid}. Try again with one of them.",
+                    }
+                )
+                continue
             summary = f"LLM call failed: {type(err).__name__}: {err}"
             emit("error", step=step, message=summary)
             return _end(emit, "error", step, tokens_in, tokens_out, summary)
@@ -117,7 +134,9 @@ def run(
         # 4) Run every tool call and answer each one with the SAME tool_call_id.
         for call in reply.tool_calls:
             result = dispatch(call, ctx)
-            output = _after_tool(call, result, cfg, ctx)
+            # Budget + gate (T7). Gate events are held back so the trace reads tool_call -> gate.
+            held: list[tuple[str, dict[str, Any]]] = []
+            output = after_tool(call, result, cfg, ctx, log=lambda event, **f: held.append((event, f)))
             messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
             emit(
                 "tool_call",
@@ -128,6 +147,8 @@ def run(
                 latency_ms=result.latency_ms,
                 output=output,
             )
+            for event, fields in held:
+                emit(event, step=step, **fields)
             # 5) A successful finish ends the run; any calls after it in this reply are skipped.
             if call.name == "finish" and result.ok:
                 return _end(emit, "finished", step, tokens_in, tokens_out, output, reason="finish_tool")
@@ -135,6 +156,18 @@ def run(
     # 6) Out of steps: the model never finished.
     summary = f"Stopped after {cfg.max_steps} steps without calling finish."
     return _end(emit, "max_steps", cfg.max_steps, tokens_in, tokens_out, summary)
+
+
+def _is_rejected_tool_call(err: Exception) -> bool:
+    """True when the provider returned HTTP 400 because the model's tool call was invalid.
+
+    Groq checks tool calls on its side and answers 400 'tool call validation failed'
+    instead of passing the bad call to us, so the dispatcher never gets to explain it.
+    """
+    text = str(err).lower()
+    return isinstance(err, openai.BadRequestError) and (
+        "tool call validation failed" in text or "tool_use_failed" in text
+    )
 
 
 def _assistant_message(reply: LLMReply) -> dict[str, Any]:
@@ -146,11 +179,6 @@ def _assistant_message(reply: LLMReply) -> dict[str, Any]:
             for c in reply.tool_calls
         ]
     return message
-
-
-def _after_tool(call: ToolCall, result: ToolResult, cfg: RunConfig, ctx: Context) -> str:
-    """Placeholder for T7 (gates + output budget). For now the model sees the raw output."""
-    return result.output
 
 
 def _end(

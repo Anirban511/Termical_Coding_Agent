@@ -189,7 +189,7 @@ Interview questions:
 - Why must every tool result carry the same `tool_call_id`?
 - Why test the loop with a fake model?
 
-### [ ] T7 Gates and budget (23) — 1 h 45 min
+### [x] T7 Gates and budget (23) — 1 h 45 min
 Needs: T6
 Contract:
 ```python

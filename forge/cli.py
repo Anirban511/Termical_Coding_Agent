@@ -83,10 +83,14 @@ def _print_event(event: str, **f: object) -> None:
         mark = "[green]ok[/green]" if f["ok"] else "[red]error[/red]"
         console.print(f"[cyan]> {f['name']}[/cyan] {mark}  [dim]{f['latency_ms']}ms[/dim]")
         console.print(f"  args: {f['arguments']}", style="dim", markup=False, highlight=False)
-        lines = str(f["output"]).splitlines()
+        # The gate line is printed by its own "gate" event, so leave it out of the preview.
+        lines = [line for line in str(f["output"]).splitlines() if not line.startswith("GATE:")]
         preview = "\n".join("  " + line for line in lines[:6])
         more = f"\n  ... ({len(lines) - 6} more lines)" if len(lines) > 6 else ""
         console.print(preview + more, style="dim", markup=False, highlight=False)
+    elif event == "gate":
+        colour = "green" if f["passed"] and not f["failed"] and not f["errors"] else "yellow"
+        console.print(f"  {f['line']}", style=f"bold {colour}", markup=False, highlight=False)
     elif event == "error":
         console.print(str(f["message"]), style="red", markup=False)
 

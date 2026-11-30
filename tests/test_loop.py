@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import openai
 import pytest
 
 from forge.llm import LLMReply, ToolCall
@@ -119,6 +120,41 @@ def test_llm_failure_ends_with_error_status(cfg: RunConfig) -> None:
     assert result.status == "error"
     assert result.steps == 2
     assert "ConnectionError: network down" in result.summary
+
+
+class RejectedToolCall(openai.BadRequestError):
+    """Shaped like Groq's 400 for an invented tool, without building a real HTTP response."""
+
+    def __init__(self) -> None:
+        Exception.__init__(
+            self,
+            "Error code: 400 - Tool call validation failed: attempted to call tool "
+            "'repo_browser.search' which was not in request.tools",
+        )
+
+
+def test_provider_rejected_tool_call_costs_a_step_not_the_run(cfg: RunConfig) -> None:
+    fake = FakeChat([RejectedToolCall(), act("c1", "finish", summary="done")])
+    result = run("Anything", cfg, chat_fn=fake)
+    assert (result.status, result.steps) == ("finished", 2)
+    hint = fake.seen[1][-1]
+    assert hint["role"] == "user" and "Only these tools exist: read_file" in hint["content"]
+
+
+def test_rejected_tool_calls_still_stop_at_max_steps(cfg: RunConfig) -> None:
+    cfg.max_steps = 3
+    fake = FakeChat([RejectedToolCall()], repeat_last=True)
+    assert run("Anything", cfg, chat_fn=fake).status == "max_steps"
+    assert len(fake.seen) == 3
+
+
+def test_other_bad_requests_still_end_the_run(cfg: RunConfig) -> None:
+    class OtherBadRequest(openai.BadRequestError):
+        def __init__(self) -> None:
+            Exception.__init__(self, "Error code: 400 - model not found")
+
+    result = run("Anything", cfg, chat_fn=FakeChat([OtherBadRequest()]))
+    assert result.status == "error"
 
 
 def test_finish_stops_immediately_and_skips_later_calls(cfg: RunConfig, ws: Path) -> None:

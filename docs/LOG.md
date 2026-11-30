@@ -53,6 +53,12 @@ One block per finished task. Keep each line short.
 - Broke: first live run printed rich tags literally (markup=False); model sent line_start/line_end (unknown fields are ignored by Pydantic) and ended by plain text instead of finish.
 - Learned: live Groq gpt-oss-120b fixed the toy off-by-one in 6 steps, 5 tool calls, 6237/233 tokens, 5.4s.
 
+- Date: 2026-11-30
+- Task: T7 Gates and budget (speed mode)
+- Built: forge/gates.py — truncate() keeps 60% head / 40% tail with a cut marker; run_gate() runs full pytest and after_tool() appends "GATE: x passed, y failed (names)" after successful write/edit, logged to the trace; --no-gates works; 15 tests.
+- Broke: gpt-oss-120b sometimes calls an invented tool (repo_browser.search) and Groq rejects the reply with HTTP 400 before Forge sees it, ending the run; loop now treats that as a model mistake: one step used, valid tool names sent back.
+- Learned: same 2-bug toy: gates off 11 steps / 14.9k tokens with 5 manual run_tests calls; gates on 7-8 steps / 8-9.7k tokens, the gate told the model which test still failed.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
