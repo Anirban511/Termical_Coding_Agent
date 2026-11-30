@@ -67,6 +67,12 @@ One block per finished task. Keep each line short.
 - Saw 2: the trace shows edit_file -> "GATE: 1 passed, 0 failed", yet the model still called run_tests at step 5: it ignores the gate line; the system prompt should say GATE lines are already test results.
 - Saw 3: both runs ended reason=no_tool_calls (plain text), never the finish tool, same as T6: the summary still arrives, but finish is not being used.
 
+- Date: 2026-11-30
+- Task: T9 Planner (speed mode)
+- Built: forge/planner.py: Plan (1-8 non-empty steps, Pydantic), make_plan (JSON only, no tools offered, file listing given, one retry with the exact error), run_plan (each step = fresh ReAct run, max 8 calls, summaries passed forward, re-plan once, max_steps caps ALL calls incl. planning, TASK DONE ends early); forge run --mode plan; system prompt now says GATE is the test result; 14 tests.
+- Broke: 1st live plan was tool names ("list_dir", "write_file ... if needed") -> prompt asks for goals; steps ignored their scope (step 2 fixed the bug) and later steps re-checked done work until max_steps -> TASK DONE marker (also matched in **bold**); flaky T4 timeout test (993 ms < 1000 on Windows) -> allow >= 900.
+- Learned: toy bug, plan mode: 22 calls/23k tokens (tool-name plan) -> max_steps (goal plan) -> 14 calls/16k tokens with TASK DONE; ReAct did it in 6 calls/6.5k. Each step is a fresh conversation, so it re-reads files: plan mode costs more on tiny tasks. Groq free tier slowed calls to 7-15 s late in long runs.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)

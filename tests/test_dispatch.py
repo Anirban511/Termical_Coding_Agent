@@ -102,4 +102,5 @@ def test_timeout_becomes_error_text(tmp_path: Path) -> None:
     result = dispatch(call("run_tests", "{}"), Context(workspace=tmp_path, command_timeout=1))
     assert not result.ok
     assert "did not finish within 1 seconds" in result.output
-    assert result.latency_ms >= 1000
+    # About the 1s timeout; Windows timers can fire a few ms early (seen: 993 ms), so allow slack.
+    assert result.latency_ms >= 900

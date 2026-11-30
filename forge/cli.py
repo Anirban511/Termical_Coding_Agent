@@ -47,20 +47,24 @@ def run(
     max_steps: int = typer.Option(25, "--max-steps", min=1, help="Stop after this many model calls"),
 ) -> None:
     """Run the coding agent on a task."""
-    from forge.loop import RunConfig, new_run_dir, run as run_agent
+    from forge.loop import RunConfig, new_run_dir, run as run_react
+    from forge.planner import run_plan
     from forge.trace import Tracer
 
     _utf8_output()
-    if mode != "react":
-        console.print("[red]Only --mode react is available until T9 (planner).[/red]")
+    runners = {"react": run_react, "plan": run_plan}
+    if mode not in runners:
+        console.print(f"Unknown --mode {mode!r}. Use react or plan.", style="red", markup=False)
         raise typer.Exit(code=2)
 
-    cfg = RunConfig(workspace=workspace, max_steps=max_steps, gates=gates)
+    cfg = RunConfig(workspace=workspace, max_steps=max_steps, gates=gates, mode=mode)  # type: ignore[arg-type]
     tracer = Tracer(new_run_dir(cfg.runs_dir))
     console.print(f"[bold green]Forge run:[/bold green] {task}")
-    console.print(f"[dim]workspace={workspace.resolve()}  max_steps={max_steps}  gates={gates}[/dim]")
+    console.print(
+        f"[dim]workspace={workspace.resolve()}  mode={mode}  max_steps={max_steps}  gates={gates}[/dim]"
+    )
 
-    result = run_agent(task, cfg, tracer=tracer, on_event=_print_event)
+    result = runners[mode](task, cfg, tracer=tracer, on_event=_print_event)
 
     colour = "green" if result.status == "finished" else "red"
     s = tracer.summary()
@@ -101,6 +105,11 @@ def _print_event(event: str, **f: object) -> None:
     elif event == "gate":
         colour = "green" if f["passed"] and not f["failed"] and not f["errors"] else "yellow"
         console.print(f"  {f['line']}", style=f"bold {colour}", markup=False, highlight=False)
+    elif event == "plan":
+        title = "New plan (re-planned after a failed step)" if f["replan"] else "Plan"
+        console.print(f"[bold magenta]{title}[/bold magenta]")
+        for n, step in enumerate(f["steps"], 1):  # type: ignore[arg-type]
+            console.print(f"  {n}. {step}", markup=False)
     elif event == "error":
         console.print(str(f["message"]), style="red", markup=False)
 

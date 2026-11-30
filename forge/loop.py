@@ -30,6 +30,8 @@ How to work:
 1. Look before you change: use list_dir, grep and read_file to find the relevant code.
 2. Make small, exact changes with edit_file. Use write_file only for new files.
 3. Run run_tests to check your change. If tests fail, read the output and fix the cause.
+   After a successful edit you also get a line starting with "GATE:". That IS the full test
+   result, so only call run_tests again if you need the failure details.
 4. When the task is done, or cannot be done, call finish with a one or two sentence summary.
 Do not ask the user questions; act with the tools."""
 

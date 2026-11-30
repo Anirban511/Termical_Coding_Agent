@@ -221,7 +221,7 @@ Done when: the agent fixes the bug at least once and the trace shows every step.
 
 ## Day 2 — plan mode, MCP server, evals, shipping
 
-### [ ] T9 Planner (22) — 1 h 45 min
+### [x] T9 Planner (22) — 1 h 45 min
 Needs: T8
 Contract:
 ```python
