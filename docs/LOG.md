@@ -73,3 +73,5 @@ Interview questions I answered weakly (add them here during the quiz step):
 - T5: Link to OpenTelemetry? (same model: run = trace, each llm/tool call = span with start, duration, attributes; OTel adds nesting, IDs, GenAI conventions, exporters; swap only Tracer.log)
 - T6: Why the same tool_call_id? (several calls per reply: id pairs result with call; API requires exactly one tool message per call id or rejects the next request)
 - T6: Why test the loop with a fake model? (repeatable, free, fast, no key -> runs in CI; scripts rare cases: never stops, bad calls, network failure; tests the loop, evals measure the model)
+- T7: Why gate instead of trusting the model? (models are confident and wrong; we run pytest OURSELVES after every successful edit, even if the model skips run_tests; live: gate named the still-failing test -> 7-8 steps vs 11)
+- T7: What is context engineering? (deciding EVERYTHING in the model's context: system prompt, tool schemas, history, tool outputs; budget caps tool output: window is limited, tokens cost money+latency, noise lowers answer quality)
