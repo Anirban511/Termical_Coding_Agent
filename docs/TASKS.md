@@ -22,8 +22,12 @@ graph TD
   T8 --> T12[T12 20 eval tasks]
   T12 --> T13[T13 Eval runner + report - 11]
   T9 --> T13
+  T13 --> T16[T16 Repo map]
+  T11 --> T16
+  T16 --> T17[T17 Change checks]
+  T7 --> T17
   T11 --> T14[T14 Ship]
-  T13 --> T14
+  T17 --> T14
   T9 -.optional.-> T15[T15 LangGraph planner]
 ```
 
@@ -257,7 +261,7 @@ Interview questions:
 - Why must a stdio message never contain a newline?
 - Why does `handle_line` not touch stdin/stdout itself?
 
-### [ ] T11 MCP server + governance (13) — 1 h 30 min
+### [x] T11 MCP server + governance (13) — 1 h 30 min
 Needs: T10
 First read the stdio page of the current MCP spec (2026-07-28):
 https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio
@@ -299,8 +303,42 @@ Interview questions:
 - Why 3 runs per task?
 - Your pass rate went from X to Y. How sure are you that it is real?
 
+### [ ] T16 Repo map — 1 h 30 min
+Needs: T11, T13 (baseline numbers first, so the gain can be measured)
+Contract:
+```python
+@dataclass
+class RepoMap:
+    imports: dict[str, set[str]]      # file -> workspace files it imports
+    def dependents(self, path: str) -> list[str]: ...   # files that import `path`, directly or not
+    def related_tests(self, path: str) -> list[str]: ...  # test files that import `path` or a dependent
+    def cycles(self) -> list[list[str]]: ...            # import cycles, for T17
+
+def build_map(ctx: Context) -> RepoMap: ...   # stdlib `ast` only; skips SKIP_DIRS; bad syntax = skip file
+```
+Register two tools, `find_dependents(path)` and `related_tests(path)`, so both the agent and the MCP server get them.
+Limits to state in the README: Python only; imports built at runtime (`importlib`) are invisible.
+Done when: tests on a fake 5-file repo cover direct + indirect dependents, related tests, a cycle, and a file with a syntax error.
+Interview questions:
+- What does the map give you that `grep "import auth"` does not?
+- Why build it with `ast` instead of asking the model to read every file?
+
+### [ ] T17 Change checks — 1 h 30 min
+Needs: T16, T7
+`forge/checks.py`: deterministic rules run after the test gate, on a snapshot taken at the start of the run:
+- tests removed: a `test_*` function or file that existed at the start is gone, or a test file has fewer `assert`s;
+- new import cycle (from T16's `cycles()`);
+- new dependency: `pyproject.toml` / `requirements*.txt` gained a package;
+- out of scope: a changed file that the task text never names AND that is not a dependent of a named file.
+Append one line after the gate, e.g. `CHECKS: 1 warning (test_add removed)`, or nothing when all pass; log a `checks` trace event.
+Add ~5 multi-file eval tasks, then run `forge eval` with and without T16/T17 and add both rows to the results table.
+Done when: each rule has a passing and a failing test, and the eval table has the with/without rows.
+Interview questions:
+- Why must these checks be code, not the LLM's opinion?
+- Tests pass but a check warns: what should the agent do, and who decides?
+
 ### [ ] T14 Ship — 1 h 30 min
-Needs: T11, T13
+Needs: T11, T13, T17
 - `Dockerfile` (python slim, `uv sync`, entrypoint `forge`).
 - `.github/workflows/ci.yml`: install with uv, run `pytest -q` (fake model only, no API key needed).
 - `README.md`: one-paragraph pitch, the architecture diagram, quick start, the results table from T13,

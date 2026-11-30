@@ -130,9 +130,16 @@ def tools() -> None:
 
 
 @app.command()
-def serve() -> None:
+def serve(
+    workspace: Path = typer.Option(
+        Path("."), "--workspace", "-w", help="Folder the tools may use", exists=True, file_okay=False
+    ),
+    config: Path = typer.Option(Path("forge.toml"), "--config", help="Allowlist and audit log settings"),
+) -> None:
     """Start the Model Context Protocol (MCP) server over stdin/stdout."""
-    console.print("[bold yellow]Starting MCP Server...[/bold yellow]")
+    from forge.mcp_server import main
+
+    main(workspace, config)
 
 
 @app.command(name="eval")

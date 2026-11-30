@@ -79,6 +79,13 @@ One block per finished task. Keep each line short.
 - Broke: nothing; chose ensure_ascii=True because U+2028 (line separator) left raw would split the line for some readers.
 - Learned: no I/O in handle_line = protocol logic testable with plain strings; T11 only adds the stdin/stdout loop.
 
+- Date: 2026-12-01
+- Task: T11 MCP server + governance (speed mode)
+- Built: forge/mcp_server.py: server/discover, tools/list, tools/call on the same registry + dispatch; every request needs _meta protocolVersion + clientCapabilities (-32602 if missing, -32022 + supported list if unsupported); results carry resultType "complete" + serverInfo; forge.toml allowlist (no file = read-only, unknown tool name = crash at start); audit.jsonl line per call incl. blocked; forge serve (UTF-8 pipes, "
+" newlines, logs to stderr); scripts/mcp_client.py; jsonrpc RpcError for custom codes; 16 tests incl. a real subprocess. Added T16 repo map + T17 change checks to TASKS, before T14.
+- Broke: the old `serve` stub printed to stdout via rich, which would corrupt the protocol; now only JSON lines reach stdout (a subprocess test checks it).
+- Learned: spec 2026-07-28 is stateless (no initialize); unknown tool = protocol error (-32602) but bad tool arguments = normal result with isError true, so the model can read and fix them (same split as T4).
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)

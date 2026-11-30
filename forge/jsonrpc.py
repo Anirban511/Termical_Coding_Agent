@@ -17,8 +17,21 @@ INTERNAL_ERROR = -32603
 Method = Callable[[dict[str, Any]], dict[str, Any]]
 
 
-class InvalidParams(Exception):
+class RpcError(Exception):
+    """Raised by a method to send a specific JSON-RPC error code back to the client."""
+
+    code = INTERNAL_ERROR
+
+    def __init__(self, message: str, data: Any = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.data = data
+
+
+class InvalidParams(RpcError):
     """Raised by a method when its params are wrong, so the client gets -32602."""
+
+    code = INVALID_PARAMS
 
 
 def handle_line(line: str, methods: dict[str, Method]) -> str | None:
@@ -43,7 +56,9 @@ def handle_line(line: str, methods: dict[str, Method]) -> str | None:
             if not isinstance(params, dict):
                 raise InvalidParams("params must be an object with named fields")
             reply = _dump({"jsonrpc": "2.0", "id": req_id, "result": method(params)})
-        except (InvalidParams, ValidationError) as err:
+        except RpcError as err:
+            reply = _error(req_id, err.code, err.message, err.data)
+        except ValidationError as err:
             reply = _error(req_id, INVALID_PARAMS, "Invalid params", str(err))
         except Exception as err:
             reply = _error(req_id, INTERNAL_ERROR, "Internal error", f"{type(err).__name__}: {err}")

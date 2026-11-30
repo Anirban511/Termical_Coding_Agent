@@ -1,0 +1,2 @@
+allow = ["read_file", "list_dir", "grep"]
+audit_log = "audit.jsonl"
