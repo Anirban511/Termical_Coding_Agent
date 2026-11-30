@@ -22,3 +22,9 @@ forge = "forge.cli:app"
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["forge"]  # only forge is the package; runs/ and examples/ are data
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]  # our own tests only; examples/ hold deliberately failing demo code
