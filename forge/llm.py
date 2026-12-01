@@ -14,6 +14,8 @@ from typing import Any
 import openai
 from dotenv import load_dotenv
 
+MAX_RETRIES = 8  # the SDK waits as long as a 429's retry-after asks; free tiers hit per-minute token limits
+
 
 @dataclass
 class ToolCall:
@@ -102,7 +104,7 @@ def chat(
     if client is None or model is None:
         settings = load_settings()
         if client is None:
-            client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key)
+            client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key, max_retries=MAX_RETRIES)
         if model is None:
             model = settings.model
 

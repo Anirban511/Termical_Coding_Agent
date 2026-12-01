@@ -144,15 +144,45 @@ def serve(
 
 @app.command(name="eval")
 def run_eval(
-    tasks: Optional[int] = typer.Option(
-        None, "--tasks", "-t", help="Number of benchmark tasks to run"
-    ),
-    runs: int = typer.Option(
-        3, "--runs", "-r", help="Number of repetitions per task setting"
-    ),
+    tasks: Optional[int] = typer.Option(None, "--tasks", "-t", min=1, help="Only the first N tasks"),
+    runs: int = typer.Option(3, "--runs", "-r", min=1, help="Repetitions of every task in every setting"),
+    settings: str = typer.Option("gates,no-gates,plan", "--settings", "-s", help="Comma-separated settings"),
+    max_steps: int = typer.Option(20, "--max-steps", min=1, help="Model-call limit per run"),
+    out: Path = typer.Option(Path("results"), "--out", help="Folder for results.csv, results.md and traces"),
+    fresh: bool = typer.Option(False, "--fresh", help="Delete old results instead of resuming"),
 ) -> None:
-    """Run benchmark evaluation suite."""
-    console.print(f"[bold magenta]Running Evals:[/bold magenta] tasks={tasks}, runs={runs}")
+    """Run every task in every setting, judge with pytest, and write the results table."""
+    from forge.evals import SETTINGS, Row, load_tasks, report, run_eval
+
+    _utf8_output()
+    chosen = [s.strip() for s in settings.split(",") if s.strip()]
+    unknown = [s for s in chosen if s not in SETTINGS]
+    if unknown or not chosen:
+        console.print(f"Unknown setting(s) {unknown}. Use: {', '.join(SETTINGS)}", style="red", markup=False)
+        raise typer.Exit(code=2)
+    task_list = load_tasks()[:tasks]
+    if fresh:
+        (out / "results.csv").unlink(missing_ok=True)
+    total = len(task_list) * len(chosen) * runs
+    console.print(f"[bold magenta]Forge eval:[/bold magenta] {len(task_list)} tasks x {chosen} x {runs} runs = {total}")
+
+    def show(row: Row) -> None:
+        mark = "[green]PASS[/green]" if row.passed else "[red]FAIL[/red]"
+        console.print(
+            f"{mark} {row.task:<22} {row.setting:<9} run {row.run}  status={row.status:<10} "
+            f"steps={row.steps:<3} tokens={row.tokens_in + row.tokens_out:<6} {row.seconds}s"
+        )
+
+    rows, stopped = run_eval(task_list, chosen, runs, out_dir=out, max_steps=max_steps, on_row=show)
+    wanted = {(t.name, s, n) for t in task_list for s in chosen for n in range(1, runs + 1)}
+    rows = [r for r in rows if (r.task, r.setting, r.run) in wanted]
+    (out / "results.md").parent.mkdir(parents=True, exist_ok=True)
+    (out / "results.md").write_text(report(rows), encoding="utf-8")
+    console.print(report(rows), markup=False)
+    if stopped:
+        console.print(f"Stopped early, provider problem: {stopped}", style="yellow", markup=False)
+        console.print("Run the same command again later to resume; finished runs are kept.", style="yellow")
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

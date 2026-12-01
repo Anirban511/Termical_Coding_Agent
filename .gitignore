@@ -40,7 +40,7 @@ htmlcov/
 # Trace logs & outputs
 trace.jsonl
 audit.jsonl
-results/
+results/runs/
 
 # Forge run traces
 runs/
