@@ -1,0 +1,1 @@
+safe_int(None) crashes instead of returning the default. Make the tests pass.

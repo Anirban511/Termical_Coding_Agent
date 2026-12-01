@@ -1,0 +1,1 @@
+The report crashes when a metric has no samples. It should show 'n/a' for the mean. Make the tests pass.

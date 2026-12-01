@@ -1,0 +1,1 @@
+send(..., retries=0) still retries 3 times. retries=0 should mean a single attempt. Make the tests pass.

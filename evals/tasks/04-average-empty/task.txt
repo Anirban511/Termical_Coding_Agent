@@ -1,0 +1,1 @@
+average([]) crashes with ZeroDivisionError. It should return 0.0.

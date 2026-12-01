@@ -1,0 +1,1 @@
+A customer whose order was exactly $50.00 was charged for shipping, but the banner promises free shipping at $50 or more. Make the tests pass.

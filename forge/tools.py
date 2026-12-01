@@ -239,7 +239,7 @@ class RunTestsArgs(BaseModel):
 )
 def run_tests(args: RunTestsArgs, ctx: Context) -> str:
     # A list of words, never one shell string: no shell=True, so nothing can be injected.
-    command = [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"]
+    command = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"]
     if args.path:
         command.append(str(safe_path(ctx, args.path)))
     try:

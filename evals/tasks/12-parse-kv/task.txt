@@ -1,0 +1,1 @@
+parse_kv crashes on values that contain '=', on extra spaces and on a trailing ';'. Make the tests pass.

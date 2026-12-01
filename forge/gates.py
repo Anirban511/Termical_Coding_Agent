@@ -63,7 +63,7 @@ def run_gate(ctx: Context) -> GateResult:
 
     Unlike the run_tests tool this does NOT use -x: we want the full pass/fail count.
     """
-    command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+    command = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     try:
         done = subprocess.run(
             command, cwd=ctx.workspace, capture_output=True, text=True, timeout=ctx.command_timeout

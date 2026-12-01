@@ -282,7 +282,7 @@ Interview questions:
 - What did "stateless" change in the 2026 spec, and why is it easier to scale?
 - Why start the allowlist read-only?
 
-### [ ] T12 The 20 eval tasks — 1 h 30 min
+### [x] T12 The 20 eval tasks — 1 h 30 min
 Needs: T8
 Folder per task: `evals/tasks/NN-name/` with `src/*.py`, `tests/test_*.py` (fails now), `task.txt` (one-line instruction),
 and `fix.patch` or `solution/` (the correct fix, never shown to the agent).

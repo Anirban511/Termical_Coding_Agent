@@ -1,0 +1,1 @@
+flatten only removes one level of nesting and ignores tuples. Make the tests pass.

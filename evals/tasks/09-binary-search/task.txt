@@ -1,0 +1,1 @@
+find_index cannot find some items that are in the list, such as the last one. Make the tests pass.

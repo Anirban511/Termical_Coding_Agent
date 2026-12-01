@@ -1,0 +1,1 @@
+Applying a discount makes prices go up instead of down. Make the tests pass.

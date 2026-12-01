@@ -1,0 +1,1 @@
+add_tag called without a list keeps tags from earlier calls. Each call without a list should start fresh.

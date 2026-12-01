@@ -86,6 +86,12 @@ One block per finished task. Keep each line short.
 - Broke: the old `serve` stub printed to stdout via rich, which would corrupt the protocol; now only JSON lines reach stdout (a subprocess test checks it).
 - Learned: spec 2026-07-28 is stateless (no initialize); unknown tool = protocol error (-32602) but bad tool arguments = normal result with isError true, so the model can read and fix them (same split as T4).
 
+- Date: 2026-12-01
+- Task: T12 The 20 eval tasks (speed mode)
+- Built: evals/tasks/01-20, each src/ + tests/ + task.txt (bug report style, no hint of the fix) + pytest.ini (pythonpath=src) + solution/ (src only). 14 single-file (off-by-one, wrong operator, mutable default, empty input, sort key, ...), 6 multi-file for T16/T17: bug 2 imports away from the failing test (15, 20), a real circular import (17), fix belongs in the caller not the callee (16), tempting wrong fixes to shared constants/config that a guard test in another file catches (18, 19, 20). forge/evals.py (load_tasks, prepare_workspace without solution/task.txt, apply_solution, run_pytest); scripts/check_eval_tasks.py: 20/20 fail before (exit 1) and pass with the solution (exit 0); 4 tests.
+- Broke: tasks 02 and 20 still failed WITH the solution: the fix kept the file size ('+'->'-', '*'->'/') and copytree kept the old mtime, so Python reused the stale __pycache__ .pyc. Same risk for the agent (same-size edit within the same second). Fix: python -B (no .pyc) in the eval judge, the gate and run_tests; regression test added.
+- Learned: the checking script paid off at once: a judge that silently runs stale code would have made every eval number wrong.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)

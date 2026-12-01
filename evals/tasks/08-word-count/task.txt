@@ -1,0 +1,1 @@
+word_counts says every word appears once, even words that are repeated. Make the tests pass.
