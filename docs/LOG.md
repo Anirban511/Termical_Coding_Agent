@@ -104,6 +104,12 @@ One block per finished task. Keep each line short.
 - Broke: first version saw no tests for task 17: its test uses importlib.import_module("app.models"), invisible to a plain import scan. Added literal import_module/__import__ calls.
 - Learned: TYPE_CHECKING imports and imports inside functions do not run at import time, so they must not count as cycles, or task 17's correct fix would still be flagged.
 
+- Date: 2026-12-01
+- Task: T17 Change checks
+- Built: forge/checks.py: snapshot at run start (file hashes, test names + assert counts via ast, package names from requirements*.txt/pyproject, repo map); after each successful edit compare() runs 4 rules: tests removed/weakened, new import cycle, new dependency, out of scope (changed .py not connected to a file the task names; skipped if it names none). CHECKS line after the GATE line + `checks` trace event. RunConfig.repo_map switches T16 tools + T17 checks together (--map/--no-map); plan mode keeps one snapshot from before step 1. Eval setting gates+map, `forge eval --only`, token estimate printed before a run. Loop now also recovers when the provider rejects tool-call arguments that are not valid JSON.
+- Broke: requirements.txt change warned twice (dependency + out of scope) -> scope judges .py files only. Eval: 2 of 3 runs ended on Groq 400 "Failed to parse tool call arguments as JSON" (model mistake, now recovered like an invented tool name). Daily token limit stopped the with/without eval at 3/12 runs. Eval traces under results/multi-file/runs were not gitignored -> results/**/runs/.
+- Learned: "tests pass" can be gamed; fixed rules compared with a start snapshot catch it without tokens. Partial result (task 15): gates 7 steps / 10.5k tokens, gates+map 8 steps / 14.1k tokens, both pass; n=1, not a conclusion.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)

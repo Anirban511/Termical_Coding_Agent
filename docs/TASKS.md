@@ -326,7 +326,7 @@ Interview questions:
 - What does the map give you that `grep "import auth"` does not?
 - Why build it with `ast` instead of asking the model to read every file?
 
-### [ ] T17 Change checks — 1 h 30 min
+### [x] T17 Change checks — 1 h 30 min
 Needs: T16, T7
 `forge/checks.py`: deterministic rules run after the test gate, on a snapshot taken at the start of the run:
 - tests removed: a `test_*` function or file that existed at the start is gone, or a test file has fewer `assert`s;
@@ -336,6 +336,9 @@ Needs: T16, T7
 Append one line after the gate, e.g. `CHECKS: 1 warning (test_add removed)`, or nothing when all pass; log a `checks` trace event.
 Add ~5 multi-file eval tasks, then run `forge eval` with and without T16/T17 and add both rows to the results table.
 Done when: each rule has a passing and a failing test, and the eval table has the with/without rows.
+Status (2026-12-01): every rule tested both ways (14 tests). With/without eval on tasks 15-20 stopped at 3/12 runs
+(Groq 200k tokens/day). Finish it with: `uv run forge eval --only 15,16,17,18,19,20 --settings gates,gates+map --out results/multi-file`
+(resumes; ~90k tokens). The 6 multi-file tasks already existed from T12, so none were added.
 Interview questions:
 - Why must these checks be code, not the LLM's opinion?
 - Tests pass but a check warns: what should the agent do, and who decides?

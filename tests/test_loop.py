@@ -141,6 +141,16 @@ def test_provider_rejected_tool_call_costs_a_step_not_the_run(cfg: RunConfig) ->
     assert hint["role"] == "user" and "Only these tools exist: read_file" in hint["content"]
 
 
+def test_invalid_json_arguments_rejected_by_provider_cost_a_step_not_the_run(cfg: RunConfig) -> None:
+    class BadJson(openai.BadRequestError):
+        def __init__(self) -> None:
+            Exception.__init__(self, "Error code: 400 - Failed to parse tool call arguments as JSON")
+
+    fake = FakeChat([BadJson(), act("c1", "finish", summary="done")])
+    assert run("Anything", cfg, chat_fn=fake).status == "finished"
+    assert "valid JSON" in fake.seen[1][-1]["content"]
+
+
 def test_rejected_tool_calls_still_stop_at_max_steps(cfg: RunConfig) -> None:
     cfg.max_steps = 3
     fake = FakeChat([RejectedToolCall()], repeat_last=True)

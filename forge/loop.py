@@ -121,8 +121,9 @@ def run(
                 messages.append(
                     {
                         "role": "user",
-                        "content": f"Your last reply called a tool that does not exist. "
-                        f"Only these tools exist: {valid}. Try again with one of them.",
+                        "content": f"Your last tool call was rejected: it named a tool that does not "
+                        f"exist or its arguments were not valid JSON. Only these tools exist: {valid}. "
+                        "Try again with one of them and a valid JSON object of arguments.",
                     }
                 )
                 continue
@@ -183,7 +184,9 @@ def _is_rejected_tool_call(err: Exception) -> bool:
     """
     text = str(err).lower()
     return isinstance(err, openai.BadRequestError) and (
-        "tool call validation failed" in text or "tool_use_failed" in text
+        "tool call validation failed" in text
+        or "tool_use_failed" in text
+        or "failed to parse tool call arguments" in text
     )
 
 
