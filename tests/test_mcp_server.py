@@ -115,7 +115,7 @@ def test_unsupported_version_lists_what_we_support(methods: dict[str, Any]) -> N
 
 def test_config_defaults_to_read_only(tmp_path: Path) -> None:
     cfg = load_config(tmp_path / "missing.toml")
-    assert cfg.allow == ["read_file", "list_dir", "grep"]
+    assert cfg.allow == ["read_file", "list_dir", "grep", "find_dependents", "related_tests"]
 
 
 def test_config_with_unknown_tool_fails_loudly(tmp_path: Path) -> None:

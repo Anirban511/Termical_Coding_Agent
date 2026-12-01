@@ -1,2 +1,2 @@
-allow = ["read_file", "list_dir", "grep"]
+allow = ["read_file", "list_dir", "grep", "find_dependents", "related_tests"]
 audit_log = "audit.jsonl"

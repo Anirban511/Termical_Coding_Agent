@@ -306,7 +306,7 @@ Interview questions:
 - Why 3 runs per task?
 - Your pass rate went from X to Y. How sure are you that it is real?
 
-### [ ] T16 Repo map — 1 h 30 min
+### [x] T16 Repo map — 1 h 30 min
 Needs: T11, T13 (baseline numbers first, so the gain can be measured)
 Contract:
 ```python

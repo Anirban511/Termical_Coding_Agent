@@ -1,4 +1,4 @@
-"""The 7 tools the model can call: read, write, edit, list, grep, run tests, finish.
+"""The 9 tools the model can call: read, write, edit, list, grep, run tests, two repo-map tools, finish.
 
 Why this module exists: the model can only produce text. These functions are its hands.
 Each one is registered with @tool, so the model sees it on the menu and the dispatcher
@@ -21,6 +21,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from forge.registry import tool
+from forge.repomap import RepoMap, build_map
 
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", ".pytest_cache"}
 MAX_LIST_ENTRIES = 200
@@ -256,6 +257,48 @@ def run_tests(args: RunTestsArgs, ctx: Context) -> str:
             "Look for an infinite loop."
         ) from None
     return f"exit code {done.returncode}\n{done.stdout}{done.stderr}".rstrip()
+
+
+# ---------------------------------------------------------------- repo map
+
+class RepoPathArgs(BaseModel):
+    path: str = Field(description="A .py file relative to the workspace, e.g. 'src/shop/money.py'")
+
+
+def _map_for(args: RepoPathArgs, ctx: Context) -> tuple[RepoMap, str]:
+    target = safe_path(ctx, args.path)
+    if target.suffix != ".py" or not target.is_file():
+        raise ToolError(f"{args.path} is not a .py file in the workspace. Use list_dir to find the right path.")
+    return build_map(ctx.workspace, _walk_files(ctx.workspace)), _rel(ctx, target)
+
+
+def _listing(title: str, files: list[str], repo: RepoMap) -> str:
+    lines = [title, *(f"- {f}" for f in files)] if files else [title.replace(":", ": none")]
+    if repo.skipped:
+        lines.append(f"(not parsed, syntax error: {', '.join(repo.skipped)})")
+    return "\n".join(lines)
+
+
+@tool(
+    "find_dependents",
+    "List every Python file that imports the given file, directly or through other files. "
+    "Use it BEFORE changing a function or constant that other files might rely on. Python imports only.",
+    RepoPathArgs,
+)
+def find_dependents(args: RepoPathArgs, ctx: Context) -> str:
+    repo, rel = _map_for(args, ctx)
+    return _listing(f"Files that depend on {rel}:", repo.dependents(rel), repo)
+
+
+@tool(
+    "related_tests",
+    "List the test files that exercise the given file, directly or through other files. "
+    "Use it to know which tests can break when you change that file.",
+    RepoPathArgs,
+)
+def related_tests(args: RepoPathArgs, ctx: Context) -> str:
+    repo, rel = _map_for(args, ctx)
+    return _listing(f"Tests related to {rel}:", repo.related_tests(rel), repo)
 
 
 # ---------------------------------------------------------------- finish

@@ -98,6 +98,12 @@ One block per finished task. Keep each line short.
 - Broke: rmtree(ignore_errors=True) silently failed on Windows -> copytree crashed; now overwrite in place + delete extras. pytest collected the imported helper `tests_changed` as a test (name starts with "test") -> renamed changed_tests. Groq 8k tokens/min 429 -> SDK max_retries=8. Then the 200k tokens/DAY limit stopped the full eval at 30/180 runs: I did not check tokens/run x runs against the daily limit before starting.
 - Learned: estimate eval cost (runs x tokens/run vs provider limits) BEFORE launching. Results (10 single-file tasks, n=1): gates 10/10, 5.3 steps, 6.9k tokens; no-gates 10/10, 6.7 steps, 9.3k tokens (gates = 27% fewer tokens); plan 9/10, 11.4 steps, 15.6k tokens. Plan's 1 fail was a provider 400 (model called a tool while planning with no tools), not a wrong fix.
 
+- Date: 2026-12-01
+- Task: T16 Repo map
+- Built: forge/repomap.py: build_map(root, files) parses each .py once with ast -> RepoMap.imports (file -> workspace files it imports; absolute, relative, src/ layout, import_module("x")), top_level (import-time only, for cycles), skipped (syntax errors). dependents() = reverse graph + walk (direct and indirect), related_tests() = tests among them, cycles() = Tarjan strongly connected components. Tools find_dependents and related_tests (agent + MCP read-only allowlist). README limits. 12 tests incl. real tasks 15 and 17 (cycle found, gone after the fix).
+- Broke: first version saw no tests for task 17: its test uses importlib.import_module("app.models"), invisible to a plain import scan. Added literal import_module/__import__ calls.
+- Learned: TYPE_CHECKING imports and imports inside functions do not run at import time, so they must not count as cycles, or task 17's correct fix would still be flagged.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)

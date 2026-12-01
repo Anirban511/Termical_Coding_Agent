@@ -24,7 +24,7 @@ VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
 CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities"
 SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 SERVER_INFO = {"name": "forge", "version": "0.1.0"}
-READ_ONLY = ["read_file", "list_dir", "grep"]
+READ_ONLY = ["read_file", "list_dir", "grep", "find_dependents", "related_tests"]
 OUTPUT_BUDGET = 20_000
 LIST_TTL_MS = 300_000
 
