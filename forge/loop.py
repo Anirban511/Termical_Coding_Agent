@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 import openai
 
+from forge.checks import Snapshot, compare, snapshot_workspace
 from forge.dispatch import dispatch
 from forge.gates import after_tool
 from forge.llm import LLMReply, chat
@@ -32,9 +33,13 @@ How to work:
 3. Run run_tests to check your change. If tests fail, read the output and fix the cause.
    After a successful edit you also get a line starting with "GATE:". That IS the full test
    result, so only call run_tests again if you need the failure details.
+   A line starting with "CHECKS:" warns that your change deleted or weakened a test, added an
+   import cycle or a package, or touched files unrelated to the task. Fix the cause, or explain
+   in finish why the task needs it.
 4. When the task is done, or cannot be done, call finish with a one or two sentence summary.
 Do not ask the user questions; act with the tools."""
 
+BASIC_TOOLS = {"read_file", "write_file", "edit_file", "list_dir", "grep", "run_tests", "finish"}
 ChatFn = Callable[[list[dict[str, Any]], list[dict[str, Any]]], LLMReply]
 EventFn = Callable[..., None]
 
@@ -49,6 +54,7 @@ class RunConfig:
     mode: Literal["react", "plan"] = "react"
     output_budget: int = 4000  # max characters of tool output sent to the model (used in T7)
     runs_dir: Path = Path("runs")  # where trace folders go; kept OUTSIDE the workspace
+    repo_map: bool = True  # T16 tools on the menu + T17 change checks after edits
 
 
 @dataclass
@@ -69,14 +75,23 @@ def run(
     chat_fn: ChatFn = chat,
     tracer: Tracer | None = None,
     on_event: EventFn | None = None,
+    baseline: Snapshot | None = None,
 ) -> RunResult:
     """Run the agent on one task until it finishes or hits a limit.
 
     `chat_fn` is the real LLM by default; tests pass a fake that plays back scripted replies.
     `on_event(event, **fields)` is called for every trace event so the CLI can print progress
     while this function itself never prints.
+    `baseline` is the change-check snapshot; plan mode passes the one taken before step 1.
     """
     ctx = Context(workspace=cfg.workspace)
+    checks = None
+    if cfg.repo_map:
+        start = baseline or snapshot_workspace(ctx.workspace)
+
+        def checks() -> list[str]:
+            return compare(start, snapshot_workspace(ctx.workspace), task)
+
     tracer = tracer or Tracer(new_run_dir(cfg.runs_dir))
 
     def emit(event: str, **fields: Any) -> None:
@@ -84,7 +99,7 @@ def run(
         if on_event is not None:
             on_event(event, **fields)
 
-    tools = openai_schemas()
+    tools = openai_schemas(None if cfg.repo_map else BASIC_TOOLS)
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": task},
@@ -138,7 +153,7 @@ def run(
             result = dispatch(call, ctx)
             # Budget + gate (T7). Gate events are held back so the trace reads tool_call -> gate.
             held: list[tuple[str, dict[str, Any]]] = []
-            output = after_tool(call, result, cfg, ctx, log=lambda event, **f: held.append((event, f)))
+            output = after_tool(call, result, cfg, ctx, log=lambda event, **f: held.append((event, f)), checks=checks)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
             emit(
                 "tool_call",

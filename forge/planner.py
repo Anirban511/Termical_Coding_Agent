@@ -13,6 +13,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, ValidationError
 
+from forge.checks import snapshot_workspace
 from forge.dispatch import dispatch
 from forge.gates import truncate
 from forge.llm import LLMReply, ToolCall, chat
@@ -117,6 +118,7 @@ def run_plan(
     ctx = Context(workspace=cfg.workspace)
     tracer = tracer or Tracer(new_run_dir(cfg.runs_dir))
     totals = _Totals()
+    baseline = snapshot_workspace(ctx.workspace) if cfg.repo_map else None
 
     def emit(event: str, **fields: Any) -> None:
         tracer.log(event, **fields)
@@ -155,7 +157,7 @@ def run_plan(
             return end("max_steps", f"Used all {cfg.max_steps} model calls at plan step {i + 1}.")
         step_cfg = replace(cfg, max_steps=min(STEP_MAX_STEPS, left))
         result = run(_step_task(task, steps, i, done), step_cfg, chat_fn=chat_fn, tracer=tracer,
-                     on_event=on_event)
+                     on_event=on_event, baseline=baseline)
         totals.add(result.steps, result.tokens_in, result.tokens_out)
 
         if result.status == "finished":

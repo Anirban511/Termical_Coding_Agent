@@ -19,9 +19,10 @@ NOT_FOR_AGENT = ("solution", "task.txt", "__pycache__", ".pytest_cache")
 PYTEST_TIMEOUT = 60
 RESULTS_DIR = Path("results")
 SETTINGS: dict[str, dict[str, Any]] = {
-    "gates": {"gates": True, "mode": "react"},
-    "no-gates": {"gates": False, "mode": "react"},
-    "plan": {"gates": True, "mode": "plan"},
+    "gates": {"gates": True, "mode": "react", "repo_map": False},
+    "no-gates": {"gates": False, "mode": "react", "repo_map": False},
+    "plan": {"gates": True, "mode": "plan", "repo_map": False},
+    "gates+map": {"gates": True, "mode": "react", "repo_map": True},
 }
 FIELDS = [
     "task", "setting", "run", "multi_file", "passed", "status", "steps",

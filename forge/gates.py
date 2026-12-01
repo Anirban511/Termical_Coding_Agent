@@ -17,6 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from forge.checks import checks_line
 from forge.dispatch import ToolResult
 from forge.llm import ToolCall
 from forge.tools import Context
@@ -108,12 +109,14 @@ def after_tool(
     cfg: RunConfig,
     ctx: Context,
     log: Callable[..., Any] | None = None,
+    checks: Callable[[], list[str]] | None = None,
 ) -> str:
     """Build the exact text the model will read for one tool call.
 
     1) Truncate the output to cfg.output_budget.
     2) If gates are on and a file-changing tool succeeded, run the tests and append the
        gate line AFTER truncating, so the verdict is never cut off.
+    3) If `checks` is given, run the change checks (T17) and append a CHECKS line if any warn.
     `log(event, **fields)` records each gate in the trace (the loop passes its emit()).
     """
     output = truncate(result.output, cfg.output_budget)
@@ -123,4 +126,10 @@ def after_tool(
             log("gate", tool=call.name, passed=gate.passed, failed=gate.failed,
                 errors=gate.errors, failing=gate.failing, line=gate.line)
         output = f"{output}\n{gate.line}"
+    if checks is not None and result.ok and call.name in EDIT_TOOLS:
+        warnings = checks()
+        if log is not None:
+            log("checks", tool=call.name, warnings=warnings)
+        if line := checks_line(warnings):
+            output = f"{output}\n{line}"
     return output

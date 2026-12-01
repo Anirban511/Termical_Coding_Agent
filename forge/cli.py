@@ -45,6 +45,7 @@ def run(
         help="Execution mode: react (step-by-step) or plan (plan-and-execute)",
     ),
     max_steps: int = typer.Option(25, "--max-steps", min=1, help="Stop after this many model calls"),
+    repo_map: bool = typer.Option(True, "--map/--no-map", help="Repo-map tools and change checks after edits"),
 ) -> None:
     """Run the coding agent on a task."""
     from forge.loop import RunConfig, new_run_dir, run as run_react
@@ -57,7 +58,7 @@ def run(
         console.print(f"Unknown --mode {mode!r}. Use react or plan.", style="red", markup=False)
         raise typer.Exit(code=2)
 
-    cfg = RunConfig(workspace=workspace, max_steps=max_steps, gates=gates, mode=mode)  # type: ignore[arg-type]
+    cfg = RunConfig(workspace=workspace, max_steps=max_steps, gates=gates, mode=mode, repo_map=repo_map)  # type: ignore[arg-type]
     tracer = Tracer(new_run_dir(cfg.runs_dir))
     console.print(f"[bold green]Forge run:[/bold green] {task}")
     console.print(
@@ -98,13 +99,15 @@ def _print_event(event: str, **f: object) -> None:
         console.print(f"[cyan]> {f['name']}[/cyan] {mark}  [dim]{f['latency_ms']}ms[/dim]")
         console.print(f"  args: {f['arguments']}", style="dim", markup=False, highlight=False)
         # The gate line is printed by its own "gate" event, so leave it out of the preview.
-        lines = [line for line in str(f["output"]).splitlines() if not line.startswith("GATE:")]
+        lines = [line for line in str(f["output"]).splitlines() if not line.startswith(("GATE:", "CHECKS:"))]
         preview = "\n".join("  " + line for line in lines[:6])
         more = f"\n  ... ({len(lines) - 6} more lines)" if len(lines) > 6 else ""
         console.print(preview + more, style="dim", markup=False, highlight=False)
     elif event == "gate":
         colour = "green" if f["passed"] and not f["failed"] and not f["errors"] else "yellow"
         console.print(f"  {f['line']}", style=f"bold {colour}", markup=False, highlight=False)
+    elif event == "checks" and f["warnings"]:
+        console.print(f"  CHECKS: {'; '.join(f['warnings'])}", style="bold yellow", markup=False, highlight=False)  # type: ignore[arg-type]
     elif event == "plan":
         title = "New plan (re-planned after a failed step)" if f["replan"] else "Plan"
         console.print(f"[bold magenta]{title}[/bold magenta]")
@@ -146,10 +149,11 @@ def serve(
 def run_eval(
     tasks: Optional[int] = typer.Option(None, "--tasks", "-t", min=1, help="Only the first N tasks"),
     runs: int = typer.Option(1, "--runs", "-r", min=1, help="Repetitions of every task in every setting (~10k tokens per run)"),
-    settings: str = typer.Option("gates,no-gates,plan", "--settings", "-s", help="Comma-separated settings"),
+    settings: str = typer.Option("gates,no-gates,plan,gates+map", "--settings", "-s", help="Comma-separated settings"),
     max_steps: int = typer.Option(20, "--max-steps", min=1, help="Model-call limit per run"),
     out: Path = typer.Option(Path("results"), "--out", help="Folder for results.csv, results.md and traces"),
     fresh: bool = typer.Option(False, "--fresh", help="Delete old results instead of resuming"),
+    only: str = typer.Option("", "--only", help="Comma-separated task name prefixes, e.g. 15,16,17"),
 ) -> None:
     """Run every task in every setting, judge with pytest, and write the results table."""
     from forge.evals import SETTINGS, Row, load_tasks, report, run_eval
@@ -160,11 +164,18 @@ def run_eval(
     if unknown or not chosen:
         console.print(f"Unknown setting(s) {unknown}. Use: {', '.join(SETTINGS)}", style="red", markup=False)
         raise typer.Exit(code=2)
-    task_list = load_tasks()[:tasks]
+    prefixes = tuple(p.strip() for p in only.split(",") if p.strip())
+    task_list = [t for t in load_tasks() if not prefixes or t.name.startswith(prefixes)][:tasks]
+    if not task_list:
+        console.print(f"No task matches --only {only!r}.", style="red", markup=False)
+        raise typer.Exit(code=2)
     if fresh:
         (out / "results.csv").unlink(missing_ok=True)
     total = len(task_list) * len(chosen) * runs
-    console.print(f"[bold magenta]Forge eval:[/bold magenta] {len(task_list)} tasks x {chosen} x {runs} runs = {total}")
+    console.print(
+        f"[bold magenta]Forge eval:[/bold magenta] {len(task_list)} tasks x {chosen} x {runs} runs = {total}"
+        f"  (~{total * 10}k tokens)"
+    )
 
     def show(row: Row) -> None:
         mark = "[green]PASS[/green]" if row.passed else "[red]FAIL[/red]"
