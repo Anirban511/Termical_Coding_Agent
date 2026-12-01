@@ -45,7 +45,7 @@ harness measures how well the agent works.
 - Run the agent: `uv run forge run "<task>" --workspace <dir> [--no-gates] [--mode plan]`
 - List tools: `uv run forge tools`
 - MCP server: `uv run forge serve`
-- Evals: `uv run forge eval [--tasks N] [--runs 3]`
+- Evals: `uv run forge eval [--tasks N] [--runs 1] [--settings gates,no-gates,plan]` (resumes; ~10k tokens per run)
 
 ## Code style
 - Type hints everywhere. Small functions. Dataclasses or Pydantic models for data.

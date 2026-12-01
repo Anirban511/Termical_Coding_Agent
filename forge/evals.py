@@ -230,6 +230,8 @@ def report(rows: list[Row]) -> str:
         "",
         f"{len({r.task for r in rows})} tasks, {len(rows)} judged runs. "
         "Pass = the ORIGINAL tests pass when the harness runs them after the agent stops.",
+        f"Runs per task and setting: {max((r.run for r in rows), default=0)}. "
+        "With 1 run, differences are a signal, not proof: the model gives different answers on reruns.",
         "",
         "| Setting | Pass rate | Pass rate per run | Multi-file pass | Avg steps | Avg tokens "
         "| Avg seconds | Tool-call error rate | Tests edited |",

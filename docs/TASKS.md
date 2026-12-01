@@ -290,7 +290,7 @@ Write 10 bugs yourself (off-by-one, wrong operator, wrong default, missed empty 
 Draft 10 more with an LLM and check each by hand: the test fails before the fix and passes after it.
 Done when: a script confirms all 20 fail before and pass with the solution applied.
 
-### [ ] T13 Eval runner + report (11) — 1 h 30 min
+### [x] T13 Eval runner + report (11) — 1 h 30 min
 Needs: T9, T12
 `forge eval --runs 3` does, for each task and each setting (gates on, gates off, plan mode):
 copy the task to a temp folder → run the agent → run pytest OURSELVES to judge pass/fail (never trust the agent's own claim) →
@@ -298,6 +298,9 @@ record pass, steps, tokens in/out, seconds, tool errors. Write `results/results.
 | Setting | Pass rate | Avg steps | Avg tokens | Avg seconds | Tool-call error rate |
 Done when: the full eval runs once and the table is filled with real numbers.
 Cut if late: 10 tasks, 2 settings (gates on / off), 2 runs.
+Done with the cut (2026-12-01): 10 tasks x 3 settings x 1 run = 30 judged runs. Groq free tier allows 200k tokens/day
+and a run costs ~10k, so 180 runs would take ~8 days. `forge eval` resumes, so more runs can be added later.
+The multi-file baseline (tasks 15-20) is measured in T17's with/without eval.
 Interview questions:
 - Why does the harness re-run the tests instead of trusting the agent?
 - Why 3 runs per task?

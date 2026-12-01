@@ -145,7 +145,7 @@ def serve(
 @app.command(name="eval")
 def run_eval(
     tasks: Optional[int] = typer.Option(None, "--tasks", "-t", min=1, help="Only the first N tasks"),
-    runs: int = typer.Option(3, "--runs", "-r", min=1, help="Repetitions of every task in every setting"),
+    runs: int = typer.Option(1, "--runs", "-r", min=1, help="Repetitions of every task in every setting (~10k tokens per run)"),
     settings: str = typer.Option("gates,no-gates,plan", "--settings", "-s", help="Comma-separated settings"),
     max_steps: int = typer.Option(20, "--max-steps", min=1, help="Model-call limit per run"),
     out: Path = typer.Option(Path("results"), "--out", help="Folder for results.csv, results.md and traces"),
