@@ -2,3 +2,4 @@ task,setting,run,multi_file,passed,status,steps,tokens_in,tokens_out,seconds,too
 15-invoice-cents,gates,1,True,True,finished,7,10040,412,33.3,6,1,False
 15-invoice-cents,gates+map,1,True,True,error,8,13150,949,104.0,8,2,False
 16-empty-report,gates,1,True,True,error,4,5048,441,41.8,4,1,False
+16-empty-report,gates+map,1,True,True,finished,5,7468,476,5.5,4,0,False
