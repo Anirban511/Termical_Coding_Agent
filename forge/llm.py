@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import openai
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
 MAX_RETRIES = 8  # the SDK waits as long as a 429's retry-after asks; free tiers hit per-minute token limits
 
@@ -51,7 +51,7 @@ def load_settings() -> Settings:
     Raises RuntimeError naming the missing variable(s) if any is unset or empty.
     Must never include the API key's value in the error text.
     """
-    load_dotenv()  # fills only variables that are not already set in the environment
+    load_dotenv(find_dotenv(usecwd=True))  # .env from where `forge` runs; never overrides set variables
     names = ("FORGE_BASE_URL", "FORGE_API_KEY", "FORGE_MODEL")
     values = {name: os.environ.get(name, "").strip() for name in names}
     missing = [name for name in names if not values[name]]

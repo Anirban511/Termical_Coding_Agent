@@ -343,7 +343,7 @@ Interview questions:
 - Why must these checks be code, not the LLM's opinion?
 - Tests pass but a check warns: what should the agent do, and who decides?
 
-### [ ] T14 Ship — 1 h 30 min
+### [x] T14 Ship — 1 h 30 min
 Needs: T11, T13, T17
 - `Dockerfile` (python slim, `uv sync`, entrypoint `forge`).
 - `.github/workflows/ci.yml`: install with uv, run `pytest -q` (fake model only, no API key needed).
@@ -351,6 +351,9 @@ Needs: T11, T13, T17
   design choices and limits (what it cannot do).
 - A terminal recording with asciinema of one real fix.
 Done when: a fresh clone builds with Docker and runs `forge eval --tasks 3`, and CI is green.
+Status (2026-12-02): CI green (tests + task checker + docker build/run). Image built locally; `forge eval --tasks 1` inside the
+container passed (01-paginate). One-command install: `uv tool install git+https://github.com/Anirban511/Termical_Coding_Agent.git`.
+Demo recording: owner records it for the PPT.
 
 ### [ ] T15 Optional: LangGraph planner — 1 h
 Needs: T9 (only if ahead of schedule)

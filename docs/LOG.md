@@ -110,6 +110,12 @@ One block per finished task. Keep each line short.
 - Broke: requirements.txt change warned twice (dependency + out of scope) -> scope judges .py files only. Eval: 2 of 3 runs ended on Groq 400 "Failed to parse tool call arguments as JSON" (model mistake, now recovered like an invented tool name). Daily token limit stopped the with/without eval at 3/12 runs. Eval traces under results/multi-file/runs were not gitignored -> results/**/runs/.
 - Learned: "tests pass" can be gamed; fixed rules compared with a start snapshot catch it without tokens. Partial result (task 15): gates 7 steps / 10.5k tokens, gates+map 8 steps / 14.1k tokens, both pass; n=1, not a conclusion.
 
+- Date: 2026-12-02
+- Task: T14 Ship
+- Built: README (pitch, mermaid architecture, file table, install, quick start, Docker, results, design choices, limits), Dockerfile (python 3.12 slim + uv, deps layer before code, entrypoint forge), .dockerignore (.env never in the image), CI (160 tests with fake model + task checker + docker build and `forge tools`). `.env` is now found from the folder where forge runs (find_dotenv(usecwd=True)), so `uv tool install git+...` works as a one-command install.
+- Broke: push rejected: token lacked `workflow` scope (owner pushed ci.yml). Docker commands run from C:\Windows\system32 found no Dockerfile/.env. My shell needed Docker's bin folder on PATH (docker-credential-desktop). Demo recording hit the Groq daily token limit.
+- Learned: CI proves a fresh clone builds and passes; Docker proves it runs anywhere; the key is passed at run time, never baked in.
+
 ## Revise
 Interview questions I answered weakly (add them here during the quiz step):
 - T2: Why generate the JSON Schema from Pydantic? (one model = schema the model sees AND validation of its args; cannot drift)
@@ -143,3 +149,4 @@ Interview questions I answered weakly (add them here during the quiz step):
 - T17: Why checks as code, not the LLM's opinion? (the model would grade its OWN work; LLMs are confident and wrong, give different verdicts per run, cost tokens. Code: same answer every time, free, instant, unit-tested. Checks run AFTER an edit and their line goes back INTO the loop)
 - T17: Tests pass but CHECKS warns out of scope: what now, who decides? (not secrets: it means "you changed a file unconnected to the task". Agent: check if the change was needed (find_dependents), undo it if not, or explain why in finish. Warnings are advice, not a block; a HUMAN reviewer decides, using the trace. The harness only reports)
 - T17: Why skip out-of-scope when the task names no file? (no anchor to measure scope from; tasks 15/16/18/20 name no file, so EVERY correct fix would be flagged = false alarms that teach the model to ignore CHECKS or undo good fixes)
+- T14: Why a fake model in CI? (no API cost or rate limit, no secret needed in GitHub, and the SAME result every run: a red CI means OUR code broke, not model randomness. Real-model evidence comes from the eval)

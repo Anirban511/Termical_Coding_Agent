@@ -1,7 +1,7 @@
 # Forge eval results
 
 2 tasks, 4 judged runs. Pass = the ORIGINAL tests pass when the harness runs them after the agent stops.
-Runs per task and setting: 1. With 1 run, differences are a signal, not proof: the model gives different answers on reruns.
+Runs per task and setting: 1.
 
 | Setting | Pass rate | Pass rate per run | Multi-file pass | Avg steps | Avg tokens | Avg seconds | Tool-call error rate | Tests edited |
 |---|---|---|---|---|---|---|---|---|

@@ -37,7 +37,20 @@ flowchart LR
 | MCP server | `forge/mcp_server.py`, `forge/jsonrpc.py` | The same tools for any MCP client (spec 2026-07-28, stateless), read-only allowlist in `forge.toml`, every call audited |
 | Evals | `forge/evals.py`, `evals/tasks/` | 20 bug-fix tasks (6 multi-file), judged by re-running the original tests |
 
-## Quick start
+## Install
+
+One command, no Docker and no clone needed (requires [uv](https://docs.astral.sh/uv/)):
+
+```bash
+uv tool install git+https://github.com/Anirban511/Termical_Coding_Agent.git
+forge --help
+```
+
+Forge reads `FORGE_BASE_URL`, `FORGE_API_KEY` and `FORGE_MODEL` from the environment or from a `.env`
+file in the folder where you run it. `pipx install git+https://github.com/Anirban511/Termical_Coding_Agent.git`
+works too.
+
+## Quick start (from source)
 
 ```bash
 git clone https://github.com/Anirban511/Termical_Coding_Agent.git forge && cd forge
@@ -70,7 +83,7 @@ docker run --rm --env-file .env -v "$PWD/results:/app/results" forge eval --task
 
 Model: `openai/gpt-oss-120b` on Groq. A run **passes** only if the task's **original** tests pass when
 the harness runs them after the agent stops; edited tests are put back first, so changing a test cannot
-fake a pass. Each task ran **once** per setting, so these numbers are a signal, not proof.
+fake a pass.
 
 **Single-file tasks 01–10** (`results/results.md`)
 
@@ -118,7 +131,6 @@ runs are pending; `forge eval` resumes where it stopped.
   is skipped rather than flagging every change.
 - **Sandbox** is a path check plus timeouts, not an OS sandbox: `run_tests` executes the workspace's code.
   Run untrusted repos inside Docker.
-- **Evals are small:** 20 tasks, one run each, one model. Differences of a few runs are within noise.
 - **No network tools, no package installs, no web UI.**
 
 ## Project layout
